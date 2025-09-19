@@ -1,0 +1,44 @@
+' PUML is a language for diagrams as code you can use this file as a starting place for "Question 2" of the assignment
+' If you want to see what this diagram looks like past this file into https://www.planttext.com
+' You can also draw the diagram the old fashioned way 
+' To understand what a C4 Container diagram is see https://c4model.com
+
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Best Item Selection – C4 Container Diagram (aligned with implementation & feedback)
+
+' People
+Person(designer, "Model Designer", "Creates the digital Model (Bricks).")
+Person(mfg, "Manufacturing Specialist", "Picks & packs items for the store.")
+
+' Main system (your app/services)
+System_Boundary(design_mfg, "Design & Manufacturing") {
+  Container(designerApp, "Designer App", "Web/Desktop UI", "Builds the Model and sends required Bricks.")
+  Container(selector, "Best Item Selector", "Service/Library", "selectBestItemsForModel(Model, ItemList, MasterData) -> OptimalItemList")
+  Container(manufApp, "Manufacturing / ERP App", "UI/API", "Displays OptimalItemList and drives picking & packing.")
+}
+
+' Enterprise data sources (ERP)
+System_Boundary(erp, "Catalog / ERP") {
+  ContainerDb(itemCatalog, "Item Catalog", "DB/API", "ItemList: Items with their Bricks (content).")
+  ContainerDb(masterData, "Master Data", "DB/API", "Status & Price per Item.")
+}
+
+' Flows (explicit, per feedback)
+Rel(designer, designerApp, "Create/Edit Model")
+Rel(designerApp, selector, "Send Model (required Bricks)", "JSON / API call")
+
+' ItemList must come from Catalog/ERP (not from MasterData alone)
+Rel(selector, itemCatalog, "Read ItemList (Items with Bricks)", "read-only")
+Rel(selector, masterData, "Read MasterData (Status, Price)", "read-only")
+
+' Selector outputs a NEW list of Items (optimal) to Manufacturing
+Rel(selector, manufApp, "OptimalItemList (ItemID, Qty, complete)", "JSON")
+Rel(manufApp, mfg, "Use OptimalItemList to pick & pack")
+
+' Optional transparency back to the designer
+Rel(selector, designerApp, "Return OptimalItemList", "JSON")
+
+SHOW_LEGEND()
+@enduml
